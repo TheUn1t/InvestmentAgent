@@ -13,13 +13,36 @@ With Python 3.12 or 3.13, from the repository root:
 python -m venv .venv
 ```
 
-Activate the environment (`.venv\Scripts\Activate.ps1` on PowerShell or
-`source .venv/bin/activate` on POSIX), then run:
+On Windows PowerShell, activate the environment with:
 
 ```shell
-python -m pip install -e ".[test]"
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
 python -m pytest -v
 python -m src.main
+```
+
+If PowerShell execution policy prevents activation, use the environment's
+interpreter directly instead:
+
+```shell
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m src.main
+```
+
+For Windows Command Prompt, activate with `.venv\Scripts\activate.bat` and
+then use the same `python -m ...` commands. On POSIX systems, use
+`source .venv/bin/activate`.
+
+The runtime dependencies (`pydantic` and `PyYAML`) are declared in the main
+project dependencies. Test and development dependencies (`pytest` and
+`jsonschema`) are declared in the `dev` optional group. The former `test`
+extra was removed so a clean environment has one documented installation
+command:
+
+```shell
+python -m pip install -e ".[dev]"
 ```
 
 After installation the CLI and tests run offline without credentials.

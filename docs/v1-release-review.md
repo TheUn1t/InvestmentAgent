@@ -15,11 +15,9 @@ than being inferred. It is not acceptable for a production adapter to silently
 extend the calendar. Calendar extension and qualification belong in the V2
 provider foundation.
 
-The required runtime validation could not be independently completed in this
-workspace. Both requested commands were attempted, but the workspace has only
-the Microsoft Store `python.exe` alias and no installed Python interpreter or
-`py` launcher. Therefore the reported 114 passing tests and the reported CLI
-result are not treated as independently verified here.
+The dependency-management gap identified during manual Windows validation was
+corrected. A clean virtual environment installed the project and development
+dependencies successfully, and the required validation commands now pass.
 
 ## Original audit finding disposition
 
@@ -107,14 +105,29 @@ This review did not find an assertion weakened into an expected failure or
 skip. A full historical diff of the untracked audit test file against its
 pre-remediation source is not available in the current Git history.
 
+### Dependency management
+
+The original Windows failure occurred because `pytest` and `jsonschema` were
+only available in an existing environment and were not installed by the
+documented project extra. Application imports require `pydantic` and `PyYAML`;
+test imports additionally require `pytest` and `jsonschema`.
+
+The resolution was to retain `pydantic==2.11.7` and `PyYAML==6.0.2` as runtime
+dependencies and declare `pytest==8.4.1` and `jsonschema==4.24.0` under the
+`dev` optional dependency group. The obsolete `test` extra was removed.
+README instructions now consistently use `python -m pip install -e
+".[dev]"`, with Windows PowerShell, Command Prompt, and direct-interpreter
+examples.
+
 ## Actual test and execution results
 
 | Check | Result |
 |---|---|
-| `python -m pytest -v` | **Not executed successfully**: Windows reported “Python was not found” from the Store alias. |
-| `python -m src.main` | **Not executed successfully** for the same missing-interpreter condition. |
-| Offline execution test | **Not independently executed**; it depends on the unavailable Python runtime. |
-| Reported remediation result | Documentation reports 114 passed and a successful offline CLI run, but this review does not claim those results as executed evidence. |
+| Clean editable install | **Passed** in a new Python 3.12.10 virtual environment with `python -m pip install -e ".[dev]"`. |
+| `python -m pip check` | **Passed**: no broken requirements found. |
+| `python -m pytest -v` | **Passed**: 114 tests in 3.13 seconds, no skips or expected failures. |
+| `python -m src.main` | **Passed**: exit 0; synthetic run persisted and report reconciled `$374.99` purchases plus `$125.01` cash to `$500.00`. |
+| Offline execution test | **Passed** as part of the suite; the socket/DNS-denied test completed successfully. |
 
 ## Remaining technical debt
 
@@ -162,10 +175,8 @@ Before an adapter is accepted for observed data:
 ## Release readiness decision
 
 The implementation is structurally ready to serve as the V2
-provider-adapter foundation, and the XNYS 2024–2026 limitation is acceptable
-as an explicit V1 boundary. However, because the required validation commands
-could not run in this environment, release approval is conditional on a clean
-re-execution of those commands and the offline test in a working Python
-environment.
+provider-adapter foundation. The XNYS 2024–2026 limitation is acceptable as an
+explicit V1 boundary, and the dependency, installation, test, CLI, and offline
+execution conditions have now been completed successfully.
 
-**APPROVED WITH EXPLICIT CONDITIONS**
+**APPROVED FOR V1 RELEASE AND V2 DEVELOPMENT**
