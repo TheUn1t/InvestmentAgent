@@ -20,7 +20,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="strategy YAML")
     parser.add_argument("--universe", type=Path, default=ROOT / "config" / "universe.yaml",
                         help="universe YAML")
-    parser.add_argument("--output-dir", type=Path, default=ROOT / "data" / "runs",
+    parser.add_argument("--output-dir", type=Path, default=Path.cwd() / "data" / "runs",
                         help="local run-history directory")
     args = parser.parse_args(argv)
     try:

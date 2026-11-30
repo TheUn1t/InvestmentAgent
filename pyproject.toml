@@ -15,10 +15,11 @@ dependencies = [
 test = ["pytest==8.4.1", "jsonschema==4.24.0"]
 
 [tool.setuptools.packages.find]
-include = ["src", "src.*"]
+include = ["src", "src.*", "config"]
 
 [tool.setuptools.package-data]
 "src.data" = ["fixtures/*.json"]
+"config" = ["*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

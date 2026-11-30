@@ -19,10 +19,19 @@ machine tokens (`EQUITY`, `ETF`, `WEAK_BUY`, `VERY_HIGH`, etc.). Reports display
 human-readable labels. `as_of` is an inclusive UTC calendar cutoff; execution
 timestamps live separately in the run record.
 
-Provenance identifies a synthetic source, an availability date, and the
-fixture/provider version. Financial observations also identify the period to
+Provenance identifies provider, source, snapshot, explicit synthetic/observed
+classification, observation, effective and retrieval timestamps, availability
+date, quality and optional version. Request receipts record status, requested
+dates, confirmed coverage and failure reasons. Observed classifications
+require an instrument ID; observed financial metrics require individual
+sources. Price history specifies interval, calendar, currency and price basis.
+Financial observations also identify the period to
 which they refer. A news item's identity and attribution remain separate from
 its impact, and duplicated coverage retains source IDs without being counted
 twice. Models and application validators enforce invariants beyond JSON Schema,
 including cent reconciliation, consistent allocation percentages and
 exposure limits.
+
+The run envelope now has `schema_version: 2`. Format-1 records retain their
+original meaning and bytes; the format-2 verified reader refuses them rather
+than synthesizing missing metadata. See [implementation decisions](implementation-decisions.md).

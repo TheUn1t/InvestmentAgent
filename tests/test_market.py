@@ -3,6 +3,7 @@ from datetime import date, timedelta
 import pytest
 
 from src.config import load_config
+from src.data.synthetic import SyntheticProvider
 from src.market import classify_market
 from src.models.evidence import Bar, MarketEvidence, PriceHistory, Provenance
 
@@ -13,12 +14,13 @@ from src.models.evidence import Bar, MarketEvidence, PriceHistory, Provenance
     (102, 0.5, 0.2, ("NEUTRAL", "NEUTRAL", "NORMAL")),
 ])
 def test_regime_axes_are_independent(last, breadth, volatility, expected):
-    benchmark = tuple(Bar(date=date(2026, 1, 1) + timedelta(days=index), close=price, volume=100)
-                      for index, price in enumerate([100] * 63 + [last]))
-    as_of = benchmark[-1].date
-    source = Provenance(source_id="market", available_at=as_of, provider_version="test")
-    market = MarketEvidence(benchmark=PriceHistory(provenance=source, bars=benchmark),
-                            provenance=source, breadth=breadth, annualized_volatility=volatility)
+    as_of = date(2026, 3, 12)
+    market = SyntheticProvider().market(as_of, 42)
+    bars = tuple(Bar(date=bar.date, close=price, volume=100)
+                 for bar, price in zip(market.benchmark.bars[-64:], [100] * 63 + [last]))
+    market = market.model_copy(update={"benchmark": market.benchmark.model_copy(update={"bars": bars}),
+                                       "retrieval": market.retrieval.model_copy(update={"requested_from": bars[0].date}),
+                                       "breadth": breadth, "annualized_volatility": volatility})
     strategy = load_config().strategy
     result = classify_market(market, as_of, strategy.market, strategy.evidence)
     assert tuple(result.model_dump(mode="json").values()) == expected

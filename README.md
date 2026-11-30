@@ -29,7 +29,8 @@ Each execution gets a new run ID; the analytical results are reproducible.
 Use `--input path/to/input.json` for a manual USD contribution and portfolio
 scenario, `--output-dir` for another local history directory, and `--help` for
 configuration options. Start with the bundled
-[demo input](src/data/fixtures/demo_input.json). The portfolio snapshot must
+[demo input](src/data/fixtures/demo_input.json). Supply `portfolio.cash`
+explicitly, including `"0.00"` for a confirmed zero balance. The portfolio snapshot must
 be dated consistently with the run input. Use an empty `positions` array for
 an explicitly empty portfolio.
 
@@ -38,6 +39,7 @@ an explicitly empty portfolio.
 - [Architecture](docs/architecture.md) and [data contracts](docs/data-model.md)
 - [Investment strategy](docs/strategy.md) and [V1 workflow](docs/v1-implementation.md)
 - [Implementation decisions, formulas and limitations](docs/implementation-decisions.md)
+- [Independent V1 audit](docs/v1-audit.md) and [remediation results](docs/v1-remediation.md)
 - [Investment plan JSON Schema](agent/output_schema.json)
 
 V1 produces research simulations. The strategy has not been backtested. It

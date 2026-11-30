@@ -113,10 +113,12 @@ def test_portfolio_fit_penalizes_exposure_and_measured_overlap():
         Position(ticker="OLD", market_value="100", asset_type="EQUITY", sector="HEALTH_CARE"),
         Position(ticker="UNK", market_value="100", asset_type="EQUITY", sector="ENERGY"),
     )))
-    history = SyntheticProvider().market(TODAY, 42).benchmark
+    market = SyntheticProvider().market(TODAY, 42)
+    history = market.benchmark
+    receipts = {"prices": market.retrieval}
     evidence = {
-        "AAA": SECURITIES["AAA"].model_copy(update={"prices": history}),
-        "OLD": SecurityEvidence(ticker="OLD", prices=history),
+        "AAA": SECURITIES["AAA"].model_copy(update={"prices": history, "retrievals": receipts}),
+        "OLD": SecurityEvidence(ticker="OLD", prices=history, retrievals=receipts),
     }
     strategy = load_config().strategy
     (result,) = portfolio_adjustments(portfolio, Decimal("200"), (candidate("AAA"),), evidence, TODAY, strategy)

@@ -1,8 +1,9 @@
-from datetime import date
+from datetime import UTC, date, timedelta
 from decimal import Decimal
 
 from src.config import Strategy, TECHNICAL_FACTORS, Weights
 from src.events import score_events
+from src.data.quality import price_issue, retrieval_issue, source_error
 from src.fundamentals import score_factors, score_fundamentals
 from src.indicators import calculate_indicators
 from src.models.common import AssetType, Recommendation, Risk, RiskProfile
@@ -86,22 +87,38 @@ def assess_security(
         issues.append(EvidenceIssue(kind=kind, field=field, detail=detail, critical=critical))
 
     def missing(field: str, detail: str) -> None:
+        receipt = security.retrievals.get(field)
+        if receipt and receipt.status not in ("SUCCESS", "EMPTY"):
+            problem = retrieval_issue(field, receipt, as_of, as_of, False, market.provenance)
+            if problem and not any(item.field == field and item.critical for item in issues):
+                issues.append(problem)
+            return
         if not any(item.kind is IssueKind.INVALID and item.field in (field, "fixture") for item in issues):
             issue(IssueKind.MISSING, field, detail)
+
+    def admitted(field: str, populated: bool, start: date = as_of) -> bool:
+        problem = retrieval_issue(field, security.retrievals.get(field), as_of, start, populated, market.provenance)
+        if problem:
+            issues.append(problem)
+        return problem is None
 
     if security.identity is None:
         missing("identity", "Security classification is unavailable.")
     elif security.identity.asset_type is not expected_type:
         issue(IssueKind.INVALID, "identity", "Security asset type disagrees with the configured universe.")
+    elif security.identity_source is None:
+        missing("identity", "Security classification has no point-in-time source.")
+    elif not market.provenance.synthetic and security.identity.instrument_id is None:
+        missing("identity", "Observed classification requires a stable instrument identifier.")
+    elif error := source_error(security.identity_source, as_of, market.provenance):
+        issue(IssueKind.INVALID, "identity", error)
+    else:
+        admitted("identity", True)
 
     if (prices := security.prices) is None:
         missing("prices", "Price history is unavailable.")
-    elif prices.provenance.available_at > as_of:
-        issue(IssueKind.INVALID, "prices", "Price history was unavailable at the as_of cutoff.")
-    elif len(prices.bars) < 64:
-        issue(IssueKind.INSUFFICIENT_HISTORY, "prices", "At least 64 observations are required.")
-    elif (as_of - prices.bars[-1].date).days > settings.maximum_price_age_days:
-        issue(IssueKind.STALE, "prices", "Most recent price exceeds the maximum age.")
+    elif problem := price_issue(security, as_of, settings.maximum_price_age_days, market.provenance):
+        issues.append(problem)
     else:
         price_ref = prices.provenance.source_id
         indicators = calculate_indicators(prices.bars, market.benchmark.bars)
@@ -120,28 +137,44 @@ def assess_security(
 
     if (financials := security.fundamentals) is None:
         missing("fundamentals", "Financial observations are unavailable.")
-    elif financials.provenance.available_at > as_of:
-        issue(IssueKind.INVALID, "fundamentals", "Financial observations were unavailable at the as_of cutoff.")
+    elif error := source_error(financials.provenance, as_of, market.provenance):
+        issue(IssueKind.INVALID, "fundamentals", error)
     elif (as_of - financials.period_end).days > settings.maximum_fundamental_age_days:
         issue(IssueKind.STALE, "fundamentals", "Financial observation period exceeds the maximum age.")
     elif isinstance(financials.metrics, EquityMetrics) != (expected_type is AssetType.EQUITY):
         issue(IssueKind.INVALID, "fundamentals", "Financial observations do not match the asset type.")
-    else:
-        fundamental, absent = score_fundamentals(
-            financials.metrics, strategy.bands, financials.provenance.source_id,
-        )
-        for field in absent:
-            issue(IssueKind.MISSING, field, "Financial factor unavailable.", fundamental.score is None)
+    elif admitted("fundamentals", True):
+        prior_issues = len(issues)
+        provided = {key for key, value in financials.metrics.model_dump().items() if value is not None}
+        if not market.provenance.synthetic and provided != financials.metric_sources.keys():
+            issue(IssueKind.INVALID, "fundamentals", "Observed metrics require individual point-in-time sources.")
+        for key, source in financials.metric_sources.items():
+            if error := source_error(source, as_of, market.provenance):
+                issue(IssueKind.INVALID, key, error)
+            elif (as_of - source.observed_at.astimezone(UTC).date()).days > settings.maximum_fundamental_age_days:
+                issue(IssueKind.STALE, key, "Metric observation exceeds the age limit.")
+        if len(issues) == prior_issues:
+            fundamental, absent = score_fundamentals(
+                financials.metrics, strategy.bands, financials.provenance.source_id,
+                {key: source.source_id for key, source in financials.metric_sources.items()},
+            )
+            for field in absent:
+                issue(IssueKind.MISSING, field, "Financial factor unavailable.", fundamental.score is None)
 
     if security.events is None:
         missing("events", "Event coverage is unavailable; this is distinct from an empty event feed.")
-    else:
-        sentiment, contributions, event_issues = score_events(security.events, as_of, settings)
-        issues.extend(event_issues)
+    elif admitted("events", bool(security.events), as_of - timedelta(days=settings.event_window_days)):
+        for event in security.events:
+            if event.provenance.available_at <= as_of and (error := source_error(event.provenance, as_of, market.provenance)):
+                issue(IssueKind.INVALID, "events", error)
+                break
+        else:
+            sentiment, contributions, event_issues = score_events(security.events, as_of, settings)
+            issues.extend(event_issues)
     ordered_issues = tuple(sorted(issues, key=lambda item: (item.field, item.kind, item.detail)))
     penalties = [
-        ConfidencePenalty(reason=f"{item.kind}: {item.field}", points=PENALTIES[item.kind])
-        for item in ordered_issues
+        ConfidencePenalty(reason=f"{kind}: {field}"[:1000], points=PENALTIES[kind])
+        for field, kind in sorted({(item.field, item.kind) for item in ordered_issues})
     ]
     known_quality = [event.source_quality for event in contributions.values() if event.source_quality is not None]
     if known_quality and max(known_quality) < 0.6:
@@ -155,7 +188,7 @@ def assess_security(
     score = composite_score(components, strategy.scoring)
     risk = security_risk(indicators)
     level = recommendation_for(score, strategy) if score is not None else None
-    exclusions = [f"{item.kind} {item.field}: {item.detail}" for item in ordered_issues if item.critical]
+    exclusions = [f"{item.kind} {item.field}: {item.detail}"[:1000] for item in ordered_issues if item.critical]
     if level is None:
         exclusions.append("Composite score unavailable.")
     elif (strategy.recommendations[level]

@@ -17,8 +17,8 @@ def render_report(record: RunRecord, path: Path) -> str:
     regime = plan.market_regime
     before, after = result.portfolio_before, result.portfolio_after
     lines = [
-        "SYNTHETIC BIWEEKLY INVESTMENT PLAN",
-        f"As of {plan.as_of} | Seed {result.synthetic_seed} | Run {record.run_id}",
+        f"{'SYNTHETIC' if plan.synthetic else 'OBSERVED'} BIWEEKLY INVESTMENT PLAN",
+        f"As of {plan.as_of} | " + (f"Seed {result.synthetic_seed} | " if plan.synthetic else "") + f"Run {record.run_id}",
         f"Market: {label(regime.trend)} trend / {label(regime.risk_appetite)} appetite / {label(regime.volatility)} volatility",
         f"Risk profile: {label(result.input.risk_profile)} | Horizon: {result.input.investment_horizon_years} years",
         f"Portfolio: ${before.total_value:,.2f} -> ${after.total_value:,.2f} | Risk: {label(before.risk)} -> {label(after.risk)}",

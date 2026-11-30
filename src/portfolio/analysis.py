@@ -3,9 +3,10 @@ from datetime import date
 from decimal import ROUND_DOWN, Decimal
 
 from src.config import Strategy
+from src.data.quality import price_issue
 from src.indicators import aligned_returns, interval_returns, pearson
 from src.models.common import CENT, ZERO, AssetType, Risk
-from src.models.evidence import SecurityEvidence
+from src.models.evidence import Provenance, SecurityEvidence
 from src.models.input import PortfolioInput
 from src.models.results import PortfolioAdjustment, PortfolioSnapshot, SecurityScore
 
@@ -65,6 +66,7 @@ def inherited_violations(
 def portfolio_adjustments(
     before: PortfolioSnapshot, capital: Decimal, scores: tuple[SecurityScore, ...],
     evidence: dict[str, SecurityEvidence], as_of: date, strategy: Strategy,
+    snapshot: Provenance | None = None,
 ) -> tuple[PortfolioAdjustment, ...]:
     rules = strategy.allocation
     after_total = before.total_value + capital
@@ -75,8 +77,8 @@ def portfolio_adjustments(
     histories = {}
     for ticker, item in evidence.items():
         history = item.prices
-        if (history and history.bars and history.provenance.available_at <= as_of
-                and (as_of - history.bars[-1].date).days <= strategy.evidence.maximum_price_age_days
+        if (history and not price_issue(item, as_of, strategy.evidence.maximum_price_age_days,
+                                        snapshot or history.provenance)
                 and not any(issue.critical and issue.field in ("fixture", "prices") for issue in item.issues)):
             histories[ticker] = interval_returns(history.bars)
     result = []

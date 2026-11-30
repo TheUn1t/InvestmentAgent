@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import platform
 import re
 import tempfile
 from datetime import UTC, datetime
@@ -9,6 +10,9 @@ from pathlib import Path
 from uuid import uuid4
 
 from src.models.results import AnalysisResult, RunRecord
+from src.config import Configuration
+from src.data.providers import parse_json
+from src.pipeline import analyze
 
 RUN_ID = re.compile(r"[0-9a-f]{32}")
 
@@ -32,8 +36,41 @@ def code_version() -> str | None:
 
 
 def create_record(analysis: AnalysisResult) -> RunRecord:
-    return RunRecord(run_id=uuid4().hex, executed_at=datetime.now(UTC),
+    runtime = {name: version(name) for name in ("pydantic", "pydantic-core", "PyYAML")}
+    runtime["python"] = platform.python_version()
+    return RunRecord(schema_version=2, runtime_versions=runtime, run_id=uuid4().hex, executed_at=datetime.now(UTC),
                      code_version=code_version(), analysis=analysis)
+
+
+def read_verified_run(path: Path) -> RunRecord:
+    """Only admit current-format history whose captured inputs reproduce its analysis."""
+    record = RunRecord.model_validate(parse_json(path.read_bytes()))
+    if not RUN_ID.fullmatch(record.run_id) or path.stem != record.run_id:
+        raise ValueError("history filename disagrees with run ID")
+    _verify_replay(record)
+    return record
+
+
+def _verify_replay(record: RunRecord) -> None:
+    if record.code_version != code_version():
+        raise ValueError("verified replay requires the recorded implementation")
+    analysis = record.analysis
+    evidence = {item.ticker: item for item in analysis.security_evidence}
+
+    class CapturedProvider:
+        version = analysis.provider_version
+
+        def market(self, as_of, seed):
+            return analysis.market_evidence
+
+        def security(self, ticker, as_of, seed):
+            if ticker not in evidence:
+                raise ValueError(f"missing historical evidence for {ticker}")
+            return evidence[ticker]
+
+    replay = analyze(analysis.input, Configuration.model_validate(analysis.configuration), CapturedProvider())
+    if replay != analysis:
+        raise ValueError("captured evidence does not reproduce the stored analysis")
 
 
 def persist_run(record: RunRecord, directory: Path) -> Path:
@@ -41,7 +78,7 @@ def persist_run(record: RunRecord, directory: Path) -> Path:
         raise ValueError("invalid run ID for persistence")
     document = json.dumps(record.model_dump(mode="json"), sort_keys=True, indent=2,
                           ensure_ascii=False, allow_nan=False) + "\n"
-    RunRecord.model_validate_json(document)
+    _verify_replay(RunRecord.model_validate_json(document))
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     target = directory / f"{record.run_id}.json"
     temporary = None

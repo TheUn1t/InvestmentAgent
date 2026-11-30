@@ -1,7 +1,8 @@
+from datetime import UTC
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import AwareDatetime, Field, StrictBool, model_validator
 
 from src.models.common import AssetType, CalendarDate, Fraction, Model, Sector, Text, Ticker
 
@@ -26,20 +27,63 @@ class EvidenceIssue(Model):
 
 
 class Provenance(Model):
+    provider_id: Text
     source_id: Text
     available_at: CalendarDate
-    provider_version: Text
-    synthetic: Literal[True] = True
+    provider_version: Text | None = None
+    synthetic: StrictBool
+    observed_at: AwareDatetime
+    effective_at: AwareDatetime
+    retrieved_at: AwareDatetime
+    quality: Literal["VALID", "SUSPECT", "INVALID"]
+    snapshot_id: Text
+
+    @model_validator(mode="after")
+    def check_timing(self) -> Self:
+        if max(self.observed_at, self.effective_at).astimezone(UTC).date() > self.available_at:
+            raise ValueError("observation/effective time cannot postdate first availability")
+        if (self.retrieved_at < max(self.observed_at, self.effective_at)
+                or self.retrieved_at.astimezone(UTC).date() < self.available_at):
+            raise ValueError("retrieval cannot precede the available observation")
+        return self
+
+
+class Retrieval(Model):
+    provenance: Provenance
+    status: Literal["SUCCESS", "EMPTY", "PARTIAL", "STALE", "FAILED", "UNAVAILABLE"]
+    requested_from: CalendarDate
+    requested_through: CalendarDate
+    complete_through: CalendarDate | None = None
+    reason: Text | None = None
+
+    @model_validator(mode="after")
+    def check_coverage(self) -> Self:
+        if self.requested_from > self.requested_through:
+            raise ValueError("invalid requested coverage")
+        if self.complete_through is not None and not self.requested_from <= self.complete_through <= self.requested_through:
+            raise ValueError("confirmed coverage is outside the request")
+        if self.status in ("SUCCESS", "EMPTY"):
+            if self.complete_through != self.requested_through:
+                raise ValueError("successful retrieval must confirm requested coverage")
+            if self.complete_through > self.provenance.observed_at.astimezone(UTC).date():
+                raise ValueError("coverage cannot extend beyond feed observation")
+        elif not self.reason:
+            raise ValueError("incomplete retrieval requires a reason")
+        return self
 
 
 class Bar(Model):
     date: CalendarDate
     close: Annotated[float, Field(strict=True, ge=0.0001, le=1e18)]
-    volume: Annotated[int, Field(strict=True, ge=0)]
+    volume: Annotated[int, Field(strict=True, ge=0, le=2**63 - 1)]
 
 
 class PriceHistory(Model):
     provenance: Provenance
+    interval: Literal["1d", "1wk", "1mo"]
+    calendar: Literal["SYNTH_WEEKDAY", "XNYS_2024_2026"]
+    currency: Literal["USD"]
+    basis: Literal["SYNTHETIC_CLOSE", "SPLIT_ADJUSTED_CLOSE"]
     bars: tuple[Bar, ...]
 
     @model_validator(mode="after")
@@ -76,6 +120,7 @@ class Fundamentals(Model):
     provenance: Provenance
     period_end: CalendarDate
     metrics: EquityMetrics | FundMetrics
+    metric_sources: dict[str, Provenance] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def check_dates(self) -> Self:
@@ -96,6 +141,7 @@ class NewsEvent(Model):
 
 
 class SecurityIdentity(Model):
+    instrument_id: Text | None = None
     asset_type: AssetType
     sector: Sector | None = None
 
@@ -109,10 +155,12 @@ class SecurityIdentity(Model):
 class SecurityEvidence(Model):
     ticker: Ticker
     identity: SecurityIdentity | None = None
+    identity_source: Provenance | None = None
     prices: PriceHistory | None = None
     fundamentals: Fundamentals | None = None
     events: tuple[NewsEvent, ...] | None = None
     issues: tuple[EvidenceIssue, ...] = ()
+    retrievals: dict[Literal["identity", "prices", "fundamentals", "events"], Retrieval] = Field(default_factory=dict)
 
 
 class MarketEvidence(Model):
@@ -120,6 +168,7 @@ class MarketEvidence(Model):
     breadth: Fraction
     annualized_volatility: Nonnegative
     provenance: Provenance
+    retrieval: Retrieval
 
 
 class Trend(StrEnum):

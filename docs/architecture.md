@@ -26,7 +26,12 @@ Missing required input or market-level evidence prevents a run. Invalid,
 missing, stale or insufficient candidate evidence is recorded and may exclude
 that candidate; valid candidates can still be assessed. A report is rendered
 from validated structured results. Completed runs are written locally without
-overwriting history.
+overwriting history. Before regime, scoring or correlation calculations,
+`src/data/quality.py` checks source vintage, retrieval coverage and the daily
+session grid. A receipt belongs to a request, even when there are no rows.
+The run stores accepted and rejected typed evidence and diagnostics; an
+unparseable security response is represented by its error. Publication
+replays the analysis from the captured responses without contacting a provider.
 
 See [the strategy](strategy.md) for intended behavior and
 [implementation decisions](implementation-decisions.md) for exact V1 rules.

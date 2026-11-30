@@ -17,10 +17,10 @@ from src.portfolio.validation import project_portfolio, validate_plan
 def test_validator_rejects_unreconciled_cash_even_with_no_buys():
     as_of = date(2026, 12, 1)
     run = RunInput(as_of=as_of, seed=42, available_capital="500",
-                   portfolio=PortfolioInput(as_of=as_of, positions=()))
+                   portfolio=PortfolioInput(as_of=as_of, cash=0, positions=()))
     before = analyze_portfolio(run.portfolio)
     plan = InvestmentPlan(
-        as_of=as_of, market_regime=MarketRegime(trend="NEUTRAL", risk_appetite="NEUTRAL", volatility="NORMAL"),
+        as_of=as_of, synthetic=True, market_regime=MarketRegime(trend="NEUTRAL", risk_appetite="NEUTRAL", volatility="NORMAL"),
         available_capital="500", portfolio_risk="LOW", recommendations=(), cash="500",
         total_allocated="0", primary_thesis="Cash only.", major_risks=(), portfolio_concerns=(),
         what_would_change_the_recommendation=(),

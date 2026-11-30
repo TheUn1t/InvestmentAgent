@@ -1,9 +1,11 @@
 from collections.abc import Sequence
 from datetime import date
+from decimal import Decimal
 from math import sqrt
 from statistics import mean, stdev
 
 from src.models.evidence import Bar
+from src.data.quality import session_error
 
 ReturnInterval = tuple[date, date]
 RETURN_WINDOWS = (1, 5, 21, 63, 126, 252)
@@ -81,13 +83,22 @@ def maximum_drawdown(closes: Sequence[float]) -> float:
     worst = 0.0
     for close in closes:
         peak = max(peak, close)
-        worst = min(worst, close / peak - 1)
+        # Compare decimal price levels before converting the return to float;
+        # 92/100 - 1 in binary undercounts an inclusive 8% risk threshold.
+        top = Decimal(str(peak))
+        worst = min(worst, float((Decimal(str(close)) - top) / top))
     return worst
 
 
 def calculate_indicators(bars: Sequence[Bar], benchmark: Sequence[Bar]) -> dict[str, float]:
     if not bars:
         return {}
+    # Array-level math also supports consecutive calendar days for analytical
+    # examples. Provider admission independently enforces its declared calendar.
+    for series in (bars, benchmark):
+        if series and all(session_error(series, series[-1].date, calendar)
+                          for calendar in ("SYNTH_WEEKDAY", "XNYS_2024_2026", "CALENDAR_DAY")):
+            raise ValueError("daily indicators require consecutive sessions")
     closes = [bar.close for bar in bars]
     result = {}
     for window in RETURN_WINDOWS:

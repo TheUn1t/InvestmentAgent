@@ -25,7 +25,7 @@ def test_portfolio_exposure_includes_cash_but_reports_etfs_separately():
 
 
 def test_empty_portfolio_has_defined_weights():
-    result = analyze_portfolio(PortfolioInput(as_of=TODAY, positions=()))
+    result = analyze_portfolio(PortfolioInput(as_of=TODAY, cash=0, positions=()))
     assert result.total_value == 0
     assert result.position_percentages == result.sector_percentages == {}
     assert result.largest_position_percentage == result.cash_percentage == 0

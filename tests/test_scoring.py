@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
@@ -15,9 +15,12 @@ AS_OF = date(2026, 12, 1)
 
 
 def report(event_id, source, days, impact, credibility=1, materiality=1):
+    stamp = datetime.combine(AS_OF - timedelta(days=days), time.min, UTC)
     return NewsEvent(
         event_id=event_id, provenance=Provenance(source_id=source, provider_version="test",
-                                                available_at=AS_OF - timedelta(days=days)),
+                                                available_at=stamp.date(), provider_id="test", synthetic=True,
+                                                observed_at=stamp, effective_at=stamp, retrieved_at=stamp,
+                                                quality="VALID", snapshot_id="test"),
         summary="Synthetic evidence.", impact=impact, source_quality=credibility, materiality=materiality,
         relevance=1, novelty=1,
     )

@@ -13,7 +13,7 @@
   },
   "properties": {
     "as_of": {"type": "string", "format": "date"},
-    "synthetic": {"const": true},
+    "synthetic": {"type": "boolean"},
     "available_capital": {"$ref": "#/$defs/money"},
     "market_regime": {
       "type": "object",

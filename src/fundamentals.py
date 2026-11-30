@@ -32,6 +32,7 @@ def score_factors(
 
 def score_fundamentals(
     metrics: EquityMetrics | FundMetrics, bands: Bands, evidence_ref: str,
+    sources: Mapping[str, str] | None = None,
 ) -> tuple[Component, tuple[str, ...]]:
     if isinstance(metrics, EquityMetrics):
         names = EQUITY_FACTORS
@@ -55,5 +56,11 @@ def score_fundamentals(
 
     missing = tuple(name for name in names if values[name] is None)
     usable = len(names) - len(missing) >= 4 and all(name not in missing for name in mandatory)
-    refs = {name: (evidence_ref,) for name in names}
+    sources = sources or {}
+    refs = {name: (sources.get(name, evidence_ref),) for name in names}
+    if isinstance(metrics, EquityMetrics):
+        refs["valuation_relative"] = tuple(dict.fromkeys(
+            sources.get(key, evidence_ref) for key in ("forward_pe", "historical_forward_pe", "peer_forward_pe")))
+    else:
+        refs["absolute_tracking_difference"] = (sources.get("tracking_difference", evidence_ref),)
     return score_factors(values, scoring_bands, refs, usable=usable), missing

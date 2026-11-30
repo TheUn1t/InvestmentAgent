@@ -52,8 +52,8 @@ runs with different dates. Breadth and market volatility are independent
 fixture assumptions; volatility is not derived from the synthetic benchmark
 path. Security risk uses measured synthetic security volatility.
 
-Each evidence stream includes source IDs, availability date, provider
-version and the synthetic marker. Coverage may be known empty, or unavailable.
+Each synthetic evidence stream includes source IDs, availability date, provider
+version and the explicit synthetic marker. Event coverage requires a separate receipt.
 Availability after the cutoff never contributes to scoring. The audit
 record keeps submitted evidence and its quality issues, including rejected
 items when present. An invalid or stale market snapshot is fatal.
@@ -144,8 +144,8 @@ unscored. Headline tone is not a numeric signal.
 risk-appetite adjustment times `clamp(beta − 1, 0, 1)`. The formula stays
 in `[0, 100]`.
 
-**Confidence and eligibility.** Start at 100 and subtract points per recorded
-issue: `MISSING` 8, `INVALID` 20, `INSUFFICIENT_HISTORY` 12, `STALE` 15,
+**Confidence and eligibility.** Start at 100 and subtract points per distinct
+(field, issue kind): `MISSING` 8, `INVALID` 20, `INSUFFICIENT_HISTORY` 12, `STALE` 15,
 `CONFLICTING` 12. Subtract another 8 when representative event sources exist
 and all score below 0.60 credibility. Floor confidence at zero. Missing
 optional financial factors are excluded from that component's mean and lower
@@ -221,7 +221,7 @@ implementation, including uncommitted source edits. Only the UUID run ID and
 UTC creation timestamp change across repeated identical analyses. The plan's
 `as_of` does not depend on wall-clock time.
 
-JSON is round-tripped through the run models before writing. The V1 plan
+JSON is round-tripped through the run models and replayed before writing. The V1 plan
 within `analysis.plan` is also tested against the published JSON Schema;
 application validation enforces cross-field invariants. Run filenames derive
 only from validated UUID hex. A flushed, closed staging file is published
@@ -245,3 +245,91 @@ Confidence measures quality under these rules, not prediction uncertainty.
 Reported overlap considers current holdings only, not pairs of proposed
 buys. The heuristic is not a return or risk optimizer and diversification is
 encouraged by caps and fit rather than a forced minimum count of purchases.
+
+## Audited evidence admission (V1, run format 2)
+
+**Two calendars, one daily strategy.** The bundled scenario retains its
+invented Monday–Friday sessions (including weekdays that are real exchange
+holidays). Changing its dates would change the seeded prices and established
+demo. Observed histories must instead declare `XNYS_2024_2026`, USD,
+`1d` and `SPLIT_ADJUSTED_CLOSE`; unadjusted and non-USD histories are out of
+scope. These are price returns, not a total-return index. The bounded offline
+XNYS table in `src/data/quality.py` excludes weekends, scheduled holidays and
+the 2025-01-09 national day of mourning. Early closes are sessions.
+Unsupported years/calendars and unrepresented trading suspensions are
+ineligible; maintain the versioned calendar before extending its range.
+Provider attestations of split adjustment must be independently qualified
+when onboarding an actual dataset; the engine cannot infer adjustments from closes.
+
+Check strict chronological uniqueness, positive finite prices, nonnegative
+integer volumes, latest bar's observation date and cutoff, configured age,
+minimum 64 consecutive sessions, and every expected session in the requested
+interval through cutoff. A missing prefix, internal gap, missing latest open
+session or bar on a closure is invalid. Never impute bars. Long lookbacks
+still need their own 200/253 observations. Regime, scoring and holding
+overlap use the admitted histories. Array-level numerical examples may use
+consecutive calendar days; that convention is **not** an exchange calendar
+available to providers. The cutoff represents a completed inclusive UTC day,
+not intraday trading.
+
+**Origins and point in time.** `Provenance` requires provider/source and
+snapshot IDs, explicit synthetic boolean, timezone-aware observed/effective/
+retrieved instants, first-availability date, quality and optional version.
+An archived source must have been retrieved by cutoff. Availability alone
+cannot refresh old market conditions; observation/effective age is checked.
+Observed equity/fund metrics carry individual source vintages and stable
+factor references (three multiples for relative valuation); security
+classification has separate provenance and an observed instrument ID.
+The market sets the run origin and snapshot. Different-origin/vintage
+candidate inputs cannot authorize a purchase; rejected evidence can remain
+in the audit record. The plan labels the **admitted** origin. The bundled
+provider supplies synthetic scenario times, never wall-clock collection
+times. Its snapshot identifies canonical fixture content, date and seed.
+Market breadth and volatility share one simultaneous source snapshot; a
+future adapter must not combine differently dated readings under that stamp.
+
+**Receipts and failures.** The market request covers the benchmark and
+conditions. Each security has separate classification, price, financial and
+event receipts. `SUCCESS` means populated and complete; `EMPTY` means
+confirmed complete with no rows. `PARTIAL`, `STALE`, `FAILED`, `UNAVAILABLE`
+require reasons; completeness cannot be inferred from the presence of rows.
+Receipt provenance records retrieval and observation time, and the request
+records start, end and last confirmed date. For a neutral empty event score,
+the entire configured news window through the cutoff must be covered.
+`None`, absence of a receipt, a stale empty cache, or a failed/partial empty
+response cannot substitute for this. Only eligible daily and financial
+streams may be scored. Missing classification or an invalid core stream
+blocks purchases. Independent event reports first available after cutoff
+continue to be ignored under the documented future-event rules.
+
+Revalidate responses at the pipeline boundary. An unusable market stops
+the run before publication. Malformed or unavailable security responses
+become per-ticker critical issues: valid peers can still rank and buy. If
+parsing/transport fails before a typed receipt exists, persist the diagnostic
+rather than inventing retrieval metadata. Normal provider failures should
+carry typed receipts or raise `RetrievalError`; parsing/OS errors are isolated
+per security. Unexpected programming exceptions are not silently reclassified.
+Keep distinct diagnostic details but deduct points only once per field and
+issue kind. If no candidate qualifies, the entire contribution remains cash.
+
+**Money and boundaries.** Portfolio cash is required even when zero; no
+implicit opening valuation. Canonical ticker collisions are rejected before
+fixture dictionary insertion and after normalization in position/universe
+lists. Inclusive risk gates and exclusive trend bands have not changed.
+Calculate drawdown from decimal price differences before converting the
+ratio to float (100 to 92 is exactly an 8% loss). Compare decimal prices
+to decimal trend band boundaries. Remaining numerical risk indicators
+compare their computed values directly; no widened gate or report rounding.
+
+**History and installation.** Format 2 stores runtime versions in addition
+to code/config/evidence. `persist_run` verifies deterministic replay before
+exclusive publication. `src.persistence.read_verified_run(path)` checks
+the filename, format, code revision, and reproduces the complete analysis
+from embedded input, configuration and responses; it never refetches.
+This checks consistency, not authenticity. Format 1 remains readable as
+archival JSON (or with its original code); the verified reader deliberately
+rejects it. No migration can recover receipts that were never recorded.
+Existing runs are not rewritten. Wheels include strategy/universe YAML;
+default output is `data/runs/` under the working directory. Evaluate
+strategy changes using both code and config revisions; policy constants
+not independently configured are part of the versioned implementation.

@@ -20,7 +20,7 @@ class Position(Model):
 
 class PortfolioInput(Model):
     as_of: CalendarDate
-    cash: Money = ZERO
+    cash: Money
     positions: tuple[Position, ...]
 
     @model_validator(mode="after")

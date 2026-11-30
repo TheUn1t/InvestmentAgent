@@ -32,13 +32,13 @@ def score_events(
         usable = [event for event in group if event.impact is not None]
         if not usable:
             issues.append(EvidenceIssue(
-                kind=IssueKind.MISSING, field=f"events:{event_id}", detail="Investment impact is unknown.",
+                kind=IssueKind.MISSING, field=f"events:{event_id}"[:1000], detail="Investment impact is unknown.",
                 critical=False,
             ))
         signs = {event.impact > 0 for event in usable if event.impact != 0}
         if len(signs) > 1:
             issues.append(EvidenceIssue(
-                kind=IssueKind.CONFLICTING, field=f"events:{event_id}",
+                kind=IssueKind.CONFLICTING, field=f"events:{event_id}"[:1000],
                 detail="Sources disagree on investment direction; the event was not directional.", critical=False,
             ))
         if not usable or len(signs) > 1:

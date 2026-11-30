@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import AwareDatetime, Field, JsonValue
+from pydantic import AwareDatetime, Field, JsonValue, StrictBool
 
 from src.models.common import CalendarDate, Confidence, Fraction, Model, Money, Recommendation, Risk, Score, Text, Ticker
 from src.models.evidence import EvidenceIssue, MarketEvidence, MarketRegime, SecurityEvidence
@@ -98,7 +98,7 @@ class Allocation(Model):
 
 class InvestmentPlan(Model):
     as_of: CalendarDate
-    synthetic: Literal[True] = True
+    synthetic: StrictBool
     available_capital: Money
     market_regime: MarketRegime
     portfolio_risk: Risk
@@ -122,8 +122,8 @@ class AnalysisResult(Model):
     universe_version: Text
     configuration_sha256: Text
     configuration: dict[str, JsonValue]
-    provider_version: Text
-    synthetic_seed: int
+    provider_version: Text | None
+    synthetic_seed: int | None
     market_evidence: MarketEvidence
     security_evidence: tuple[SecurityEvidence, ...]
     rankings: tuple[SecurityScore, ...]
@@ -137,7 +137,8 @@ class AnalysisResult(Model):
 
 
 class RunRecord(Model):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2]
+    runtime_versions: dict[str, Text]
     run_id: Text
     executed_at: AwareDatetime
     code_version: Text | None

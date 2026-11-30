@@ -1,8 +1,11 @@
 from src.config import Configuration
-from src.data.providers import EvidenceProvider
+from pydantic import ValidationError
+
+from src.data.providers import EvidenceProvider, RetrievalError
+from src.data.quality import retrieval_issue, source_error
 from src.market import classify_market
 from src.models.common import ZERO, AssetType, Risk
-from src.models.evidence import RiskAppetite, Volatility
+from src.models.evidence import EvidenceIssue, IssueKind, MarketEvidence, RiskAppetite, SecurityEvidence, Volatility
 from src.models.input import RunInput
 from src.models.results import AnalysisResult, InvestmentPlan
 from src.portfolio.allocator import allocate_capital
@@ -21,7 +24,8 @@ def analyze(run: RunInput, config: Configuration, provider: EvidenceProvider) ->
         "portfolio": run.portfolio.model_copy(update={"positions": before.positions}),
         "excluded": tuple(sorted(run.excluded)),
     })
-    market = provider.market(run.as_of, run.seed)
+    raw_market = provider.market(run.as_of, run.seed)
+    market = MarketEvidence.model_validate(raw_market.model_dump() if isinstance(raw_market, MarketEvidence) else raw_market)
     regime = classify_market(market, run.as_of, strategy.market, strategy.evidence)
 
     universe_types = dict.fromkeys(universe.equities, AssetType.EQUITY) | dict.fromkeys(universe.etfs, AssetType.ETF)
@@ -30,22 +34,39 @@ def analyze(run: RunInput, config: Configuration, provider: EvidenceProvider) ->
     holdings = {position.ticker: position for position in before.positions}
     evidence = {}
     for ticker in sorted(set(candidates) | holdings.keys()):
-        item = provider.security(ticker, run.as_of, run.seed)
-        if item.ticker != ticker:
-            raise ValueError(f"provider returned a mismatched ticker for {ticker}")
+        try:
+            response = provider.security(ticker, run.as_of, run.seed)
+            item = SecurityEvidence.model_validate(response.model_dump() if isinstance(response, SecurityEvidence) else response)
+            if item.ticker != ticker:
+                raise RetrievalError(f"Provider returned a mismatched ticker for {ticker}.")
+        except (ValueError, OSError) as exc:
+            detail = "Invalid provider response" if isinstance(exc, ValidationError) else "Failed provider retrieval"
+            item = SecurityEvidence(ticker=ticker, issues=(EvidenceIssue(
+                kind=IssueKind.INVALID, field="provider", detail=f"{detail}: {str(exc)[:800]}", critical=True,
+            ),))
         position = holdings.get(ticker)
+        current_identity = (
+            item.identity and item.identity_source
+            and not source_error(item.identity_source, run.as_of, market.provenance)
+            and not retrieval_issue("identity", item.retrievals.get("identity"), run.as_of, run.as_of, True,
+                                    market.provenance)
+        )
         if position and (
             (ticker in universe_types and position.asset_type != universe_types[ticker])
-            or (item.identity and (position.asset_type, position.sector) != (item.identity.asset_type, item.identity.sector))
+            or (current_identity and (position.asset_type, position.sector) != (item.identity.asset_type, item.identity.sector))
         ):
             raise ValueError(f"portfolio classification contradicts security metadata: {ticker}")
-        evidence[ticker] = item
+        evidence[ticker] = item.model_copy(update={
+            "events": None if item.events is None else tuple(sorted(item.events, key=lambda event: event.model_dump_json())),
+            "issues": tuple(sorted(item.issues, key=lambda issue: (issue.field, issue.kind, issue.detail, issue.critical))),
+        })
     rankings = rank_scores([
         assess_security(evidence[ticker], universe_types[ticker], market, regime, run.as_of,
                         strategy, run.risk_profile)
         for ticker in candidates
     ])
-    adjustments = portfolio_adjustments(before, run.available_capital, rankings, evidence, run.as_of, strategy)
+    adjustments = portfolio_adjustments(before, run.available_capital, rankings, evidence, run.as_of, strategy,
+                                        market.provenance)
     breaches = inherited_violations(before, run.available_capital, strategy)
     allocation = allocate_capital(run.available_capital, rankings, adjustments, evidence, regime, strategy.allocation)
 
@@ -66,11 +87,11 @@ def analyze(run: RunInput, config: Configuration, provider: EvidenceProvider) ->
         thesis = "Retain the full contribution: no purchase fits the eligibility, reserve, and exposure rules."
     else:
         thesis = (
-            "Deploy new capital to synthetic opportunities that clear score, confidence, and risk gates "
+            "Deploy new capital to opportunities that clear score, confidence, and risk gates "
             "and fit the existing portfolio. Keep the reserve and unallocated residual in cash."
         )
     plan = InvestmentPlan(
-        as_of=run.as_of, available_capital=run.available_capital, market_regime=regime,
+        as_of=run.as_of, synthetic=market.provenance.synthetic, available_capital=run.available_capital, market_regime=regime,
         portfolio_risk=before.risk, recommendations=purchases, cash=allocation.cash,
         total_allocated=sum((row.amount for row in purchases), ZERO),
         primary_thesis=thesis, major_risks=tuple(risks), portfolio_concerns=(ETF_DISCLOSURE, *breaches),
@@ -85,7 +106,8 @@ def analyze(run: RunInput, config: Configuration, provider: EvidenceProvider) ->
     return AnalysisResult(
         input=canonical_run, strategy_version=strategy.version, universe_version=universe.version,
         configuration_sha256=config.fingerprint(), configuration=config.snapshot(), provider_version=provider.version,
-        synthetic_seed=run.seed, market_evidence=market, security_evidence=tuple(evidence.values()), rankings=rankings,
+        synthetic_seed=run.seed if market.provenance.synthetic else None,
+        market_evidence=market, security_evidence=tuple(evidence.values()), rankings=rankings,
         portfolio_before=before, portfolio_after=after, portfolio_adjustments=allocation.adjustments,
         inherited_violations=breaches, minimum_cash_reserve=allocation.minimum_cash,
         plan=plan, validation=validation,
