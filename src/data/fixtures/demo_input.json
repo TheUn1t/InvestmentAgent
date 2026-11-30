@@ -1,0 +1,16 @@
+{
+  "as_of": "2026-12-01",
+  "seed": 42,
+  "available_capital": "500.00",
+  "risk_profile": "MODERATE",
+  "investment_horizon_years": 10,
+  "portfolio": {
+    "as_of": "2026-12-01",
+    "cash": "1500.00",
+    "positions": [
+      {"ticker": "NVDA", "market_value": "3000.00", "asset_type": "EQUITY", "sector": "TECHNOLOGY"},
+      {"ticker": "VOO", "market_value": "4000.00", "asset_type": "ETF"},
+      {"ticker": "JPM", "market_value": "1500.00", "asset_type": "EQUITY", "sector": "FINANCIALS"}
+    ]
+  }
+}

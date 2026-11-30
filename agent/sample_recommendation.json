@@ -1,65 +1,14 @@
 {
-  "timestamp": "2026-11-30T00:00:00Z",
-  "available_capital": 500,
-  "market_regime": "Bullish",
-  "portfolio_risk": "Moderate",
-  "recommendations": [
-    {
-      "ticker": "VOO",
-      "action": "BUY",
-      "amount": 150,
-      "percentage_of_new_capital": 30,
-      "score": 84,
-      "confidence": 95,
-      "risk": "Low",
-      "reason": "Strong broad-market exposure with high confidence and relatively low concentration risk for the existing portfolio."
-    },
-    {
-      "ticker": "GOOGL",
-      "action": "BUY",
-      "amount": 125,
-      "percentage_of_new_capital": 25,
-      "score": 88,
-      "confidence": 89,
-      "risk": "Moderate",
-      "reason": "Strong fundamental profile and favorable investment thesis while providing additional diversification relative to the user's existing holdings."
-    },
-    {
-      "ticker": "MSFT",
-      "action": "BUY",
-      "amount": 100,
-      "percentage_of_new_capital": 20,
-      "score": 84,
-      "confidence": 91,
-      "risk": "Moderate",
-      "reason": "High-quality fundamentals and strong long-term business characteristics with a favorable current market environment."
-    },
-    {
-      "ticker": "NVDA",
-      "action": "BUY",
-      "amount": 75,
-      "percentage_of_new_capital": 15,
-      "score": 91,
-      "confidence": 82,
-      "risk": "High",
-      "reason": "Highest raw opportunity score but allocation is limited because of higher volatility and existing technology exposure."
-    }
-  ],
-  "cash": 50,
-  "total_allocated": 450,
-  "primary_thesis": "Maintain broad-market exposure while selectively adding high-quality growth companies with strong fundamentals and favorable current trends.",
-  "major_risks": [
-    "Technology-sector concentration",
-    "Elevated valuation for some growth companies",
-    "Potential market volatility"
-  ],
-  "portfolio_concerns": [
-    "Technology exposure should be monitored as additional growth positions are added."
-  ],
-  "what_would_change_the_recommendation": [
-    "Material deterioration in earnings expectations",
-    "Significant deterioration in broad-market conditions",
-    "Major negative company-specific events",
-    "Substantial increase in portfolio concentration"
-  ]
+  "as_of": "2026-12-01",
+  "synthetic": true,
+  "available_capital": "500.00",
+  "market_regime": {"trend": "NEUTRAL", "risk_appetite": "NEUTRAL", "volatility": "NORMAL"},
+  "portfolio_risk": "MODERATE",
+  "recommendations": [],
+  "cash": "500.00",
+  "total_allocated": "0.00",
+  "primary_thesis": "Illustration: no eligible opportunities in this synthetic scenario.",
+  "major_risks": ["Opportunity cost of retained cash."],
+  "portfolio_concerns": ["Full ETF look-through exposure is unavailable."],
+  "what_would_change_the_recommendation": ["New evidence clears the configured eligibility gates."]
 }

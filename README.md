@@ -1,71 +1,44 @@
-# AI Investment Agent
+# Investment Agent
 
-An AI-assisted investment analysis and portfolio allocation system designed to evaluate market conditions, company fundamentals, financial news, sentiment, and portfolio exposure to produce a **biweekly investment recommendation**.
+Investment Agent V1 is a local decision-support engine for allocating a new
+biweekly contribution. It scores a small universe of U.S. equities and ETFs,
+accounts for existing exposure, and recommends dollar allocations or cash.
+All market, fund, company, event, and demo portfolio data is synthetic.
 
-The initial goal is **not automated trading**.
+## Get started
 
-The system will act as a personal investment research and decision-support agent:
+With Python 3.12 or 3.13, from the repository root:
 
-> Given a fixed amount of capital available for investment and the user's existing portfolio, determine which investment opportunities currently have the best risk-adjusted potential and recommend how the available capital should be allocated.
+```shell
+python -m venv .venv
+```
 
-Automated brokerage execution is explicitly out of scope for the initial versions.
+Activate the environment (`.venv\Scripts\Activate.ps1` on PowerShell or
+`source .venv/bin/activate` on POSIX), then run:
 
----
+```shell
+python -m pip install -e ".[test]"
+python -m pytest -v
+python -m src.main
+```
 
-## Project Goals
+After installation the CLI and tests run offline without credentials.
+The CLI prints a report and writes a complete JSON record to `data/runs/`.
+Each execution gets a new run ID; the analytical results are reproducible.
 
-The system should eventually be able to:
+Use `--input path/to/input.json` for a manual USD contribution and portfolio
+scenario, `--output-dir` for another local history directory, and `--help` for
+configuration options. Start with the bundled
+[demo input](src/data/fixtures/demo_input.json). The portfolio snapshot must
+be dated consistently with the run input. Use an empty `positions` array for
+an explicitly empty portfolio.
 
-1. Collect current market and financial data.
-2. Analyze individual stocks and ETFs.
-3. Analyze company fundamentals.
-4. Analyze financial news and events.
-5. Analyze market and media sentiment.
-6. Identify broader market conditions and regimes.
-7. Score investment opportunities using a combination of quantitative and AI-derived signals.
-8. Evaluate the user's existing portfolio.
-9. Account for concentration, diversification, and existing exposure.
-10. Recommend how a fixed amount of new capital should be allocated.
-11. Explain the reasoning behind each recommendation.
-12. Track historical recommendations and their eventual performance.
-13. Backtest the strategy against historical data.
-14. Eventually support paper trading.
-15. Potentially support automated brokerage execution only after the strategy has been thoroughly validated.
+## Specifications
 
----
+- [Architecture](docs/architecture.md) and [data contracts](docs/data-model.md)
+- [Investment strategy](docs/strategy.md) and [V1 workflow](docs/v1-implementation.md)
+- [Implementation decisions, formulas and limitations](docs/implementation-decisions.md)
+- [Investment plan JSON Schema](agent/output_schema.json)
 
-## Non-Goals
-
-The initial system should **not**:
-
-- Execute real trades.
-- Connect to a brokerage account.
-- Attempt high-frequency trading.
-- Attempt to predict exact stock prices.
-- Automatically trade based solely on an LLM response.
-- Treat social-media sentiment as fact.
-- force an investment recommendation when market conditions do not justify one.
-- Optimize solely for maximum return while ignoring risk.
-- assume every available dollar must be invested.
-
----
-
-## Core Philosophy
-
-The system should separate **quantitative analysis** from **AI interpretation**.
-
-### Quantitative Engine
-
-The quantitative engine should calculate deterministic metrics such as:
-
-- Price returns
-- Momentum
-- Moving averages
-- RSI
-- MACD
-- Volume trends
-- Volatility
-- Beta
-- Drawdown
-- Revenue growth
-- EPS growth
+V1 produces research simulations. The strategy has not been backtested. It
+does not use live data, LLM services, brokerage services, or cloud infrastructure.

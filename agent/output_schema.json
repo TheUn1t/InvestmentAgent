@@ -1,131 +1,55 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "InvestmentPlan",
+  "title": "V1 InvestmentPlan",
   "type": "object",
-  "required": [
-    "timestamp",
-    "available_capital",
-    "market_regime",
-    "portfolio_risk",
-    "recommendations",
-    "cash",
-    "total_allocated",
-    "primary_thesis",
-    "major_risks",
-    "what_would_change_the_recommendation"
-  ],
+  "additionalProperties": false,
+  "required": ["as_of", "synthetic", "available_capital", "market_regime", "portfolio_risk", "recommendations", "cash", "total_allocated", "primary_thesis", "major_risks", "portfolio_concerns", "what_would_change_the_recommendation"],
+  "$defs": {
+    "money": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.[0-9]{2}$"},
+    "ticker": {"type": "string", "pattern": "^[A-Z][A-Z0-9.-]{0,14}$"},
+    "score": {"type": "number", "minimum": 0, "maximum": 100},
+    "risk": {"enum": ["LOW", "MODERATE", "HIGH", "VERY_HIGH"]},
+    "messages": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
   "properties": {
-    "timestamp": {
-      "type": "string"
-    },
-    "available_capital": {
-      "type": "number",
-      "minimum": 0
-    },
+    "as_of": {"type": "string", "format": "date"},
+    "synthetic": {"const": true},
+    "available_capital": {"$ref": "#/$defs/money"},
     "market_regime": {
-      "type": "string"
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trend", "risk_appetite", "volatility"],
+      "properties": {
+        "trend": {"enum": ["BULLISH", "NEUTRAL", "BEARISH"]},
+        "risk_appetite": {"enum": ["RISK_ON", "NEUTRAL", "RISK_OFF"]},
+        "volatility": {"enum": ["LOW", "NORMAL", "HIGH"]}
+      }
     },
-    "portfolio_risk": {
-      "type": "string",
-      "enum": [
-        "Low",
-        "Moderate",
-        "High",
-        "Very High"
-      ]
-    },
+    "portfolio_risk": {"$ref": "#/$defs/risk"},
     "recommendations": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "ticker",
-          "action",
-          "amount",
-          "percentage_of_new_capital",
-          "score",
-          "confidence",
-          "risk",
-          "reason"
-        ],
+        "additionalProperties": false,
+        "required": ["ticker", "action", "recommendation", "amount", "percentage_of_new_capital", "score", "confidence", "risk", "reason"],
         "properties": {
-          "ticker": {
-            "type": "string"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "STRONG BUY",
-              "BUY",
-              "WEAK BUY",
-              "HOLD",
-              "WEAK SELL",
-              "SELL",
-              "AVOID"
-            ]
-          },
-          "amount": {
-            "type": "number",
-            "minimum": 0
-          },
-          "percentage_of_new_capital": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
-          },
-          "score": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
-          },
-          "confidence": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100
-          },
-          "risk": {
-            "type": "string",
-            "enum": [
-              "Low",
-              "Moderate",
-              "High",
-              "Very High"
-            ]
-          },
-          "reason": {
-            "type": "string"
-          }
+          "ticker": {"$ref": "#/$defs/ticker"},
+          "action": {"const": "BUY"},
+          "recommendation": {"enum": ["STRONG_BUY", "BUY", "WEAK_BUY"]},
+          "amount": {"allOf": [{"$ref": "#/$defs/money"}, {"not": {"const": "0.00"}}]},
+          "percentage_of_new_capital": {"$ref": "#/$defs/score"},
+          "score": {"$ref": "#/$defs/score"},
+          "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+          "risk": {"$ref": "#/$defs/risk"},
+          "reason": {"type": "string", "minLength": 1}
         }
       }
     },
-    "cash": {
-      "type": "number",
-      "minimum": 0
-    },
-    "total_allocated": {
-      "type": "number",
-      "minimum": 0
-    },
-    "primary_thesis": {
-      "type": "string"
-    },
-    "major_risks": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "portfolio_concerns": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "what_would_change_the_recommendation": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    }
+    "cash": {"$ref": "#/$defs/money"},
+    "total_allocated": {"$ref": "#/$defs/money"},
+    "primary_thesis": {"type": "string", "minLength": 1},
+    "major_risks": {"$ref": "#/$defs/messages"},
+    "portfolio_concerns": {"$ref": "#/$defs/messages"},
+    "what_would_change_the_recommendation": {"$ref": "#/$defs/messages"}
   }
 }

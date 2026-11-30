@@ -1,38 +1,70 @@
 strategy:
   name: biweekly_long_term
-  version: "0.1.0"
-
+  version: "0.2.0"
   scoring:
     technical: 0.25
     fundamentals: 0.35
     sentiment: 0.25
     macro: 0.15
-
   recommendations:
-    strong_buy:
-      min: 90
-    buy:
-      min: 80
-    weak_buy:
-      min: 70
-    hold:
-      min: 55
-    weak_sell:
-      min: 45
-    sell:
-      min: 30
-    avoid:
-      min: 0
-
+    STRONG_BUY: 90
+    BUY: 80
+    WEAK_BUY: 70
+    HOLD: 55
+    WEAK_SELL: 45
+    SELL: 30
+    AVOID: 0
   allocation:
+    minimum_recommendation: WEAK_BUY
     minimum_confidence: 60
-    maximum_single_position_percent: 35
-    maximum_sector_percent: 45
+    maximum_total_position_percent: 35
+    maximum_total_sector_percent: 45
+    maximum_new_security_percent: 35
     minimum_cash_percent: 0
-    maximum_cash_percent: 100
-
+    risk_off_cash_percent: 25
+    high_volatility_cash_percent: 25
+    correlation_lookback: 60
+    correlation_min_observations: 20
+    overlap_penalty: 0.25
   risk_adjustments:
-    low: 1.00
-    moderate: 0.90
-    high: 0.70
-    very_high: 0.40
+    LOW: 1.00
+    MODERATE: 0.90
+    HIGH: 0.70
+    VERY_HIGH: 0.40
+  profile_max_risk:
+    CONSERVATIVE: MODERATE
+    MODERATE: HIGH
+    MODERATE_AGGRESSIVE: VERY_HIGH
+    AGGRESSIVE: VERY_HIGH
+  evidence:
+    maximum_price_age_days: 4
+    maximum_fundamental_age_days: 180
+    event_window_days: 30
+    event_half_life_days: 10
+  market:
+    trend_band: 0.02
+    breadth_low: 0.40
+    breadth_high: 0.60
+    volatility_low: 0.12
+    volatility_high: 0.25
+  # Endpoints are [metric giving 0, metric giving 100], so lower-is-better may descend.
+  bands:
+    technical:
+      return_63: [-0.15, 0.20]
+      sma_gap: [-0.12, 0.12]
+      relative_return_63: [-0.12, 0.12]
+      volume_confirmation: [-0.50, 0.50]
+    equity:
+      revenue_growth: [-0.10, 0.20]
+      eps_growth: [-0.15, 0.25]
+      operating_margin: [0.00, 0.35]
+      fcf_growth: [-0.15, 0.25]
+      debt_to_equity: [2.0, 0.0]
+      valuation_relative: [1.65, 0.65]
+    etf:
+      expense_ratio: [0.0100, 0.0000]
+      daily_dollar_volume: [1000000, 100000000]
+      effective_holdings: [5, 100]
+      top_ten_weight: [0.90, 0.15]
+      absolute_tracking_difference: [0.0200, 0.0000]
+      holdings_quality: [0.30, 0.85]

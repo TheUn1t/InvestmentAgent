@@ -1,0 +1,83 @@
+{
+  "version": "synthetic-1",
+  "market": {
+    "price": {"initial_cents": 45000, "drift_bps": 9, "shock_bps": 0, "volume": 5000000, "volume_trend": 3},
+    "breadth": 0.68, "annualized_volatility": 0.27
+  },
+  "securities": {
+    "AAPL": {
+      "identity": {"asset_type": "EQUITY", "sector": "TECHNOLOGY"},
+      "price": {"initial_cents": 17000, "drift_bps": 9, "shock_bps": 80, "volume": 2000000, "volume_trend": 4},
+      "metrics": {"revenue_growth": 0.06, "eps_growth": 0.08, "operating_margin": 0.27, "fcf_growth": 0.09, "debt_to_equity": 1.20, "forward_pe": 32, "historical_forward_pe": 27, "peer_forward_pe": 25},
+      "events": []
+    },
+    "MSFT": {
+      "identity": {"asset_type": "EQUITY", "sector": "TECHNOLOGY"},
+      "price": {"initial_cents": 33000, "drift_bps": 27, "shock_bps": 75, "volume": 2200000, "volume_trend": 33},
+      "metrics": {"revenue_growth": 0.19, "eps_growth": 0.22, "operating_margin": 0.39, "fcf_growth": 0.22, "debt_to_equity": 0.32, "forward_pe": 26, "historical_forward_pe": 31, "peer_forward_pe": 29},
+      "events": [
+        {"key": "GUIDANCE", "source": "issuer-release", "age_days": 2, "summary": "Synthetic guidance improved.", "impact": 0.8, "materiality": 0.9, "source_quality": 1},
+        {"key": "GUIDANCE", "source": "duplicate-coverage", "age_days": 1, "summary": "Duplicate coverage of synthetic guidance.", "impact": 0.8, "materiality": 0.9, "source_quality": 0.5}
+      ]
+    },
+    "GOOGL": {
+      "identity": {"asset_type": "EQUITY", "sector": "COMMUNICATION_SERVICES"},
+      "price": {"initial_cents": 14000, "drift_bps": 24, "shock_bps": 72, "volume": 1700000, "volume_trend": 25},
+      "metrics": {"revenue_growth": 0.17, "eps_growth": 0.20, "operating_margin": 0.33, "fcf_growth": 0.22, "debt_to_equity": 0.22, "forward_pe": 22, "historical_forward_pe": 26, "peer_forward_pe": 25},
+      "events": [
+        {"key": "DEMAND", "source": "issuer-release", "age_days": 3, "summary": "Synthetic recurring demand strengthened.", "impact": 0.75, "materiality": 0.9, "source_quality": 1}
+      ]
+    },
+    "AMZN": {
+      "identity": {"asset_type": "EQUITY", "sector": "CONSUMER_DISCRETIONARY"},
+      "price": {"initial_cents": 18000, "drift_bps": 12, "shock_bps": 100, "volume": 1900000, "volume_trend": 8},
+      "metrics": {"revenue_growth": 0.13, "eps_growth": 0.22, "operating_margin": 0.08, "fcf_growth": 0.21, "debt_to_equity": 0.85, "forward_pe": 42, "historical_forward_pe": 39, "peer_forward_pe": 30},
+      "events": [
+        {"key": "COSTS", "source": "briefing", "age_days": 4, "summary": "Synthetic expansion faces higher costs.", "impact": -0.6, "materiality": 0.65, "source_quality": 0.8}
+      ]
+    },
+    "NVDA": {
+      "identity": {"asset_type": "EQUITY", "sector": "TECHNOLOGY"},
+      "price": {"initial_cents": 9500, "drift_bps": 35, "shock_bps": 245, "volume": 3200000, "volume_trend": 30},
+      "metrics": {"revenue_growth": 0.28, "eps_growth": 0.31, "operating_margin": 0.46, "fcf_growth": 0.33, "debt_to_equity": 0.11, "forward_pe": 36, "historical_forward_pe": 41, "peer_forward_pe": 29},
+      "events": [
+        {"key": "ORDERS", "source": "issuer-release", "age_days": 4, "summary": "Synthetic orders grew strongly.", "impact": 0.9, "materiality": 1, "source_quality": 1}
+      ]
+    },
+    "META": {
+      "identity": {"asset_type": "EQUITY", "sector": "COMMUNICATION_SERVICES"},
+      "price": {"initial_cents": 38000, "drift_bps": 16, "shock_bps": 120, "volume": 1400000, "volume_trend": 16},
+      "metrics": {"revenue_growth": 0.14, "eps_growth": 0.13, "operating_margin": 0.33, "fcf_growth": 0.08, "debt_to_equity": 0.28, "forward_pe": 31, "historical_forward_pe": 25, "peer_forward_pe": 26},
+      "events": [
+        {"key": "SPENDING", "source": "issuer-release", "age_days": 3, "summary": "Synthetic investment could help future capacity.", "impact": 0.55, "materiality": 0.8, "source_quality": 1},
+        {"key": "SPENDING", "source": "independent-review", "age_days": 2, "summary": "Synthetic review expects weaker returns from the spending.", "impact": -0.65, "materiality": 0.8, "source_quality": 0.8}
+      ]
+    },
+    "JPM": {
+      "identity": {"asset_type": "EQUITY", "sector": "FINANCIALS"},
+      "price": {"initial_cents": 19000, "drift_bps": 5, "shock_bps": 65, "volume": 1200000, "volume_trend": -11},
+      "metrics": {"revenue_growth": 0.09, "eps_growth": 0.13, "operating_margin": 0.31, "fcf_growth": 0.10, "debt_to_equity": 1.50, "forward_pe": 13, "historical_forward_pe": 14, "peer_forward_pe": 12},
+      "events": []
+    },
+    "COST": {
+      "identity": {"asset_type": "EQUITY", "sector": "CONSUMER_STAPLES"},
+      "price": {"initial_cents": 62000, "drift_bps": 7, "shock_bps": 55, "volume": 800000, "volume_trend": -6},
+      "metrics": {"revenue_growth": 0.08, "eps_growth": 0.10, "operating_margin": 0.04, "fcf_growth": 0.12, "debt_to_equity": 0.42, "forward_pe": 49, "historical_forward_pe": 33, "peer_forward_pe": 29},
+      "events": []
+    },
+    "VOO": {
+      "identity": {"asset_type": "ETF"},
+      "price": {"initial_cents": 43000, "drift_bps": 15, "shock_bps": 22, "volume": 2700000, "volume_trend": 16},
+      "metrics": {"expense_ratio": 0.0003, "daily_dollar_volume": 850000000, "effective_holdings": 115, "top_ten_weight": 0.28, "tracking_difference": -0.0004, "holdings_quality": 0.84},
+      "events": [
+        {"key": "TRACKING", "source": "fund-notice", "age_days": 3, "summary": "Synthetic tracking metrics improved.", "impact": 0.50, "materiality": 0.7, "source_quality": 1}
+      ]
+    },
+    "QQQ": {
+      "identity": {"asset_type": "ETF"},
+      "price": {"initial_cents": 37000, "drift_bps": 17, "shock_bps": 85, "volume": 2600000, "volume_trend": 13},
+      "metrics": {"expense_ratio": 0.002, "daily_dollar_volume": 620000000, "effective_holdings": 35, "top_ten_weight": 0.54, "tracking_difference": -0.0023, "holdings_quality": 0.75},
+      "events": []
+    }
+  }
+}
