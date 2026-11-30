@@ -67,3 +67,17 @@ an explicitly empty portfolio.
 
 V1 produces research simulations. The strategy has not been backtested. It
 does not use live data, LLM services, brokerage services, or cloud infrastructure.
+
+## V1.5 persistent memory
+
+V1.5 adds local, mode-isolated memory through `src.memory.MemoryStore`.
+Confirmed transactions are the source of truth for cash and holdings;
+recommendations, profiles, research, theses, and the lightweight context index
+are separate auditable records. Synthetic memory is stored separately from
+actual memory, and actual data is never initialized with fictitious holdings.
+
+Useful workflows include: “start a new synthetic portfolio”, “remember my
+10-year moderate horizon and biweekly contribution”, “recommend how to invest
+$500”, “confirm these simulated purchases”, and “review my portfolio and thesis
+changes”. See [persistent memory](docs/persistent-memory.md) and the
+[testing guide](docs/v1.5-testing-guide.md).

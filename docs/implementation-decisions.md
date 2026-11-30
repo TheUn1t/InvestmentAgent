@@ -242,6 +242,21 @@ concurrent publication, no overwrite, and CLI error handling.
 There is no market, brokerage, or LLM integration, order or share calculation,
 portfolio rebalancing, database, scheduler, cloud service, or backtest.
 Confidence measures quality under these rules, not prediction uncertainty.
+
+## V1.5 persistent memory
+
+Persistent memory is local JSON/JSONL rather than a database. `src.memory`
+provides typed records, atomic JSON publication, append-only transactions,
+duplicate detection, immutable research/thesis/recommendation records, and a
+rebuildable context index. Mode and portfolio are part of the storage path,
+which prevents synthetic and actual state from being mixed. Profiles are
+versioned; Decimal is used for ledger amounts and average cost basis.
+
+The V1 engine remains unchanged and is the only allocation calculator.
+Recommendation lifecycle changes are historical decision records, not
+execution. Explicit confirmed transactions are the sole way to change actual
+or simulated holdings. Performance valuation is intentionally limited until
+validated current prices are available.
 Reported overlap considers current holdings only, not pairs of proposed
 buys. The heuristic is not a return or risk optimizer and diversification is
 encouraged by caps and fit rather than a forced minimum count of purchases.

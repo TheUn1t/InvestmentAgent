@@ -7,3 +7,6 @@ __pycache__/
 build/
 dist/
 data/runs/
+data/actual/
+data/research-assisted/
+data/synthetic/
