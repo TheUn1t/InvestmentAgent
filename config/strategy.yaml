@@ -1,0 +1,38 @@
+strategy:
+  name: biweekly_long_term
+  version: "0.1.0"
+
+  scoring:
+    technical: 0.25
+    fundamentals: 0.35
+    sentiment: 0.25
+    macro: 0.15
+
+  recommendations:
+    strong_buy:
+      min: 90
+    buy:
+      min: 80
+    weak_buy:
+      min: 70
+    hold:
+      min: 55
+    weak_sell:
+      min: 45
+    sell:
+      min: 30
+    avoid:
+      min: 0
+
+  allocation:
+    minimum_confidence: 60
+    maximum_single_position_percent: 35
+    maximum_sector_percent: 45
+    minimum_cash_percent: 0
+    maximum_cash_percent: 100
+
+  risk_adjustments:
+    low: 1.00
+    moderate: 0.90
+    high: 0.70
+    very_high: 0.40

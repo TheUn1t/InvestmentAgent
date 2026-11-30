@@ -1,0 +1,44 @@
+
+{
+  "_comment": "Illustrative data only. Never use this as actual market evidence.",
+  "timestamp": "2026-12-01T14:00:00Z",
+  "available_capital": 500.00,
+  "market_regime": "Neutral",
+  "portfolio_risk": "Moderate",
+  "recommendations": [
+    {
+      "ticker": "VOO",
+      "action": "Buy",
+      "amount": 150.00,
+      "percentage_of_new_capital": 30,
+      "score": 85,
+      "confidence": 92,
+      "risk": "Low",
+      "reason": "Illustrative diversified market exposure."
+    },
+    {
+      "ticker": "MSFT",
+      "action": "Buy",
+      "amount": 100.00,
+      "percentage_of_new_capital": 20,
+      "score": 83,
+      "confidence": 85,
+      "risk": "Moderate",
+      "reason": "Illustrative strong fundamental profile."
+    }
+  ],
+  "cash": 250.00,
+  "total_allocated": 250.00,
+  "primary_thesis": "Illustrative investment thesis.",
+  "major_risks": [
+    "Market volatility",
+    "Valuation uncertainty"
+  ],
+  "portfolio_concerns": [
+    "Review existing technology exposure."
+  ],
+  "what_would_change_the_recommendation": [
+    "Material deterioration in fundamentals.",
+    "Significant change in market conditions."
+  ]
+}

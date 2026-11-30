@@ -1,0 +1,18 @@
+universe:
+  version: "0.1.0"
+
+  equities:
+    - AAPL
+    - MSFT
+    - GOOGL
+    - AMZN
+    - NVDA
+    - META
+    - JPM
+    - COST
+
+  etfs:
+    - VOO
+    - QQQ
+
+  excluded: []
